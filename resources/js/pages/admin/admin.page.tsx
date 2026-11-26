@@ -1,8 +1,10 @@
 import { AdminLoginLayout } from "./layouts/admin.login.layout";
-export default function AdminPage () {
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from "@/app";
+export default function AdminPage() {
     return (
-        <div>
+        <QueryClientProvider client={queryClient}>
             <AdminLoginLayout />
-        </div>
+        </QueryClientProvider>
     );
 }

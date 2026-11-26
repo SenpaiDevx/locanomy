@@ -26,7 +26,7 @@ final class SetupAdminDTO extends BaseDTO {
     {
         return [
             'name' => $this->name,
-            'email' => $this->email->value(),
+            'email' => $this->email,
             // password intentionally omitted, same convention as LoginDTO.
         ];
     }

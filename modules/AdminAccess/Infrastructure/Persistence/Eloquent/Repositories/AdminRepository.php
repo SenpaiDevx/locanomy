@@ -52,7 +52,8 @@ final class AdminRepository implements AdminRepositoryInterface
     }
     public function save(AdminTypeDef $admin): void
     {
-        $model = Admin::findOrFail($admin->id()->value())->Getor;
+        $model = Admin::findOrFail($admin->id()->value());
+
         $model->fill([
             'name' => $admin->name(),
             'email' => $admin->email()->value(),
@@ -67,12 +68,14 @@ final class AdminRepository implements AdminRepositoryInterface
         $passwordChanged = $model->isDirty('password');
 
         $model->save();
+
         if ($passwordChanged) {
             PasswordHistory::create([
                 'admin_id' => $model->id,
                 'password_hash' => $previousPasswordHash,
             ]);
         }
+        
     }
 
     public function paginate(int $page, int $perPage, ?string $search = null, ?Status $status = null): AdminPage

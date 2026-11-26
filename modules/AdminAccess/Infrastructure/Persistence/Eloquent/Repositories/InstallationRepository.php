@@ -25,8 +25,11 @@ final class InstallationRepository implements InstallationInterface
 
     public function claimInstallationForUpdate() : bool
     {
-        $onLock = InstallationLock::where('id', 1)->lockForUpdate()->first(); // it return a single object
-        return $onLock->installed_at === null;
+        // this line 29 is pointing to migration file 
+        // modules\AdminAccess\Infrastructure\Persistence\Migrations\2026_08_05_063918_create_admin_installation_lock_table.php
+        // this is schema insert a single row
+        $onLock = InstallationLock::where('id', 1)->lockForUpdate()->first(); // it return a single object 
+        return $onLock->installed_at === null; // onLock hold the property "installed_at" with initial value of null in DB
     }
 
     public function markInstalled(AdminId $installedBy) : void
@@ -42,6 +45,7 @@ final class InstallationRepository implements InstallationInterface
     public function forgetCache() : void
     {
         Cache::store('installation')->forget(self::CACHE_KEY);
+        // Cache::store('installation')->forget('admin_access.installed'); <- for php artisan tinker : only
     }
 
    

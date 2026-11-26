@@ -15,7 +15,6 @@ return new class extends Migration {
             $table->uuid('id')->primary()->unique();
             $table->string('name')->nullable();
             $table->string('email')->unique();
-            $table->string('username')->unique()->nullable();
             $table->string('password');
             $table->timestamp('locked_until')->nullable();
             $table->timestamp('email_verified_at')->nullable();
@@ -25,7 +24,7 @@ return new class extends Migration {
             $table->timestamps();
 
             $table->index('email');
-            $table->index('username');
+            $table->index('name');
             $table->index('status');
         });
     }

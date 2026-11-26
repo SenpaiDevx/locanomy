@@ -1,5 +1,7 @@
 
 import React from "react";
+import { router } from '@inertiajs/react';
+import { useQueryClient } from '@tanstack/react-query';
 import TextField from "@mui/material/TextField";
 import FormControl from "@mui/material/FormControl";
 import InputAdornment from "@mui/material/InputAdornment";
@@ -8,22 +10,57 @@ import Visibility from "@mui/icons-material/Visibility"
 import VisibilityOff from "@mui/icons-material/VisibilityOff"
 import Mail from "@mui/icons-material/Mail"
 import Lock from "@mui/icons-material/Lock"
-import type { SetupAdminDTO } from "@/Modules/admin/types"
-export default function AdminLoginField(): React.ReactNode {
-    const [field, setField] = React.useState<SetupAdminDTO>({
-        email: "hi@hectastudio.in",
-        password: ""
-    });
+import PeopleAltRounded from "@mui/icons-material/PeopleAltRounded"
+import { FormProvider, useForm } from "react-hook-form";
+import { SetupAdminPost } from "@/Modules/admin/api/admin.api";
+import { AdminQuery } from "@Modules/admin/hooks/admin.query/admin.query";
+import AdminScreen from "./admin.screen";
+import type { RegisterAdminDTO } from "@/Modules/admin/types"
+export default function AdminLoginField({ to = '/' }: { to?: string }): React.ReactNode {
+    const queryClient = useQueryClient()
+    const admin_setup = new AdminQuery<RegisterAdminDTO>(queryClient, 'setup')
+    const { mutate, isPending, isSuccess } = admin_setup.useCreate(SetupAdminPost)
+    const method = useForm<RegisterAdminDTO>({
+        mode: 'onSubmit',
+        defaultValues: {
+            name: '',
+            email: 'hi@hectastudio.in',
+            password: '',
+            password_confirmation: ''
+        }
+    })
+
+    const { register, formState: { errors }, watch, setError } = method
     const [showPassword, setShowPassword] = React.useState(false);
+    const handleSubmit = async (data: RegisterAdminDTO) => {
+        mutate(data, {
+            onSuccess: (result) => {
+                if (result.success) {
+                    console.log(result.data)
+                    return
+                }
+                Object.entries(result.error.errors).forEach(([field, messages]) => {
+                    setError(field as keyof RegisterAdminDTO, {
+                        type: 'server',
+                        message: messages?.[0] as string
+                    })
+                })
+            },
+            onError: (err) => {
+                console.log(err)
+                setError('root', { type: 'server', message: 'Request' })
+            }
+        })
+    }
     const inputSx = {
         "& .MuiOutlinedInput-root": {
             borderRadius: "12px",
-            backgroundColor: { xs: "rgba(255,255,255,0.06)", md: "#FAFAF9" },
+            backgroundColor: { xs: "rgba(255,255,255,0.06)", sm: "#FAFAF9", md: "#FAFAF9" },
             "& fieldset": {
-                borderColor: { xs: "rgba(255,255,255,0.18)", md: "#E7E5E4" },
+                borderColor: { xs: "rgba(255,255,255,0.18)", sm: "#E7E5E4", md: "#E7E5E4" },
             },
             "&:hover fieldset": {
-                borderColor: { xs: "rgba(255,255,255,0.32)", md: "#D6D3D1" },
+                borderColor: { xs: "rgba(255,255,255,0.32)", sm: "#D6D3D1", md: "#D6D3D1" },
             },
             "&.Mui-focused fieldset": {
                 borderColor: "#EA6A2B",
@@ -36,78 +73,160 @@ export default function AdminLoginField(): React.ReactNode {
             padding: "14px 14px",
         },
         "& .MuiInputBase-input::placeholder": {
-            color: { xs: "rgba(255,255,255,0.45)", md: "#A8A29E", },
+            color: { xs: "rgba(255,255,255,0.45)", sm: "#A8A29E", md: "#A8A29E", },
             opacity: 1,
         },
         "& .MuiSvgIcon-root, & svg": {
-            color: { xs: "rgba(255,255,255,0.5)", md: "#A8A29E", },
+            color: { xs: "rgba(255,255,255,0.5)", sm: "#A8A29E", md: "#A8A29E", },
         },
     };
+
+    React.useEffect(() => {
+        if (isSuccess) {
+            return router.visit(to, {
+                method: 'get',
+                replace: true,
+                component: ''
+            });
+
+        }
+    }, [isSuccess, to])
+
+    if (isPending) return <AdminScreen />;
     return (
-        <form action="" className="flex flex-col gap-4">
-            <FormControl>
-                <label className="mb-1.5 block text-xs font-medium text-white/70 md:text-stone-600">
-                    Your email
-                </label>
-                <TextField fullWidth size="small" value={field.email} onChange={(e) => setField((prev) => {
-                    return { ...prev, email: e.target.value }
-                })} placeholder="you@example.com"
-                    type="email" sx={inputSx} slotProps={{
-                        input: {
-                            startAdornment: (
-                                <InputAdornment position="start">
-                                    <Mail sx={{ fontSize: 16, strokeWidth: 1.75 }} />
-                                </InputAdornment>
-                            )
+        <FormProvider {...method}>
+            <form onSubmit={method.handleSubmit(handleSubmit)} className="flex flex-col gap-4">
+                <FormControl>
+                    <label className="mb-1.5 block text-xs font-medium text-white/70 md:text-stone-600">
+                        Fullname
+                    </label>
+                    <TextField fullWidth size="small" placeholder="Your Fullname" type="text" value={watch('name')}
+                        sx={inputSx} {...register('name', {
+                            required: 'Admin Name is Required',
+                            minLength: {
+                                value: 7,
+                                message: "Minimum of 7 character"
+                            }
+                        })}
+                        slotProps={{
+                            input: {
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <PeopleAltRounded sx={{ fontSize: 16, strokeWidth: 1.75 }} />
+                                    </InputAdornment>
+                                )
+                            }
+                        }}
+                        error={!!errors.name}
+                        helperText={errors ? errors.name?.message : ''}
+                    />
+                </FormControl>
+                <FormControl>
+                    <label className="mb-1.5 block text-xs font-medium text-white/70 md:text-stone-600">
+                        Your email
+                    </label>
+                    <TextField fullWidth size="small" value={watch('email')}
+                        placeholder="you@example.com" type="email" sx={inputSx}
+                        {...register('email', {
+                            required: "Email is required pls comply",
+                            minLength: {
+                                value: 12,
+                                message: "Email is not less than 10 character"
+                            },
+                            pattern: {
+                                value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+                                message: "Invalid email address"
+                            }
+                        })}
+                        slotProps={{
+                            input: {
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <Mail sx={{ fontSize: 16, strokeWidth: 1.75 }} />
+                                    </InputAdornment>
+                                ),
+                                error: !!errors.email,
+                            },
+                        }}
+                        helperText={errors ? errors.email?.message : ''}
+                    />
+                </FormControl>
+                <FormControl>
+                    <label className="mb-1.5 block text-xs font-medium text-white/70 md:text-stone-600">
+                        Password
+                    </label>
+                    <TextField fullWidth size="small" value={watch('password')} placeholder="••••••••••"
+                        type={showPassword ? "text" : "password"} sx={inputSx}
+                        {...register('password', {
+                            required: 'Password is required',
+                            minLength: {
+                                value: 8,
+                                message: "Password must be 8 character"
+                            }
+                        })}
+                        slotProps={{
+                            input: {
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <Lock sx={{ fontSize: 16, strokeWidth: 1.75 }} />
+                                    </InputAdornment>
+                                ),
+                                endAdornment: (
+                                    <InputAdornment position="end">
+                                        <IconButton size="small" onClick={() => setShowPassword((v) => !v)} edge="end" sx={{ color: "inherit" }}>
+                                            {showPassword ? (
+                                                <VisibilityOff sx={{ fontSize: 16, strokeWidth: 1.75 }} />
+                                            ) : (
+                                                <Visibility sx={{ fontSize: 16, strokeWidth: 1.75 }} />
+                                            )}
+                                        </IconButton>
+                                    </InputAdornment>
+                                ),
+                                error: !!errors.password,
+                            }
+                        }}
+                        helperText={errors ? errors.password?.message : ''}
+                    />
+                </FormControl>
+
+                <FormControl>
+                    <label className="mb-1.5 block text-xs font-medium text-white/70 md:text-stone-600">
+                        Confirm password
+                    </label>
+                    <TextField fullWidth size="small" value={watch('password_confirmation')}
+                        placeholder="••••••••••" type="password" sx={inputSx}
+                        {...register('password_confirmation', {
+                            required: "Password confirmation is required",
+                            validate: (value) => {
+                                return value === watch('password') || "Passwords do not match"
+                            }
+                        })}
+                        helperText={
+                            errors.password_confirmation && errors.password_confirmation.message
                         }
-                    }}
+                        slotProps={{
+                            input: {
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <Lock sx={{ fontSize: 16, strokeWidth: 1.75 }} />
+                                    </InputAdornment>
+                                ),
+                                error: !!errors.password_confirmation,
+                            }
+                        }}
+                    />
+                </FormControl>
+                <button type="submit" disabled={isSuccess} className="mt-2 w-full rounded-full py-3 text-sm font-semibold text-white
+                bg-orange-500 hover:bg-orange-600 active:bg-orange-700 shadow-[0_8px_20px_-6px_rgba(234,106,43,0.6)]
+                transition-colors disabled:bg-gray-300 disabled:text-gray-500 disabled:shadow-none
+                disabled:cursor-not-allowed disabled:hover:bg-gray-300 disabled:active:bg-gray-300">
+                    Create new account
+                </button>
 
-                />
-            </FormControl>
-            <FormControl>
-                <label className="mb-1.5 block text-xs font-medium text-white/70 md:text-stone-600">
-                    Create new password
-                </label>
-                <TextField
-                    fullWidth
-                    size="small"
-                    value={field.password}
-                    onChange={(e) => setField((prev) => {
-                        return { ...prev, password: e.target.value }
-                    })}
-                    placeholder="••••••••••"
-                    type={showPassword ? "text" : "password"}
-                    sx={inputSx}
-                    slotProps={{
-                        input: {
-                            startAdornment: (
-                                <InputAdornment position="start">
-                                    <Lock sx={{ fontSize: 16, strokeWidth: 1.75 }} />
-                                </InputAdornment>
-                            ),
-                            endAdornment: (
-                                <InputAdornment position="end">
-                                    <IconButton size="small" onClick={() => setShowPassword((v) => !v)} edge="end" sx={{ color: "inherit" }}>
-                                        {showPassword ? (
-                                            <VisibilityOff sx={{ fontSize: 16, strokeWidth: 1.75 }} />
-                                        ) : (
-                                            <Visibility sx={{ fontSize: 16, strokeWidth: 1.75 }} />
-                                        )}
-                                    </IconButton>
-                                </InputAdornment>
-                            )
-                        }
-                    }}
+            </form>
+        </FormProvider>
 
-                />
-            </FormControl>
-            <button type="submit" className="mt-2 w-full rounded-full
-             bg-orange-500 hover:bg-orange-600 active:bg-orange-700
-              transition-colors py-3 text-sm font-semibold text-white
-               shadow-[0_8px_20px_-6px_rgba(234,106,43,0.6)]">
-                Create new account
-            </button>
 
-        </form>
     );
+
 }

@@ -1,11 +1,18 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\AdminAccess\Infrastructure\Http\Controllers\SetupWizardController;
+use Modules\AdminAccess\Domain\Contracts\InstallationInterface;
+use Modules\AdminAccess\Infrastructure\Http\Controllers\{
+    SetupWizardController,
+    DashBoardController
+};
 use Modules\AdminAccess\Infrastructure\Http\Middleware\{
     EnsureHttps,
     RedirectIfNotInstalled
 };
+
+use Illuminate\Http\Request;
+use Inertia\Inertia;
 /*
 |--------------------------------------------------------------------------
 | AdminAccess web routes
@@ -27,14 +34,27 @@ use Modules\AdminAccess\Infrastructure\Http\Middleware\{
 */
 
 Route::middleware(['web', RedirectIfNotInstalled::class])
-    ->prefix('admin')
+    ->prefix('/')
     ->name('admin_access.web.')
     ->group(function () {
         Route::middleware(['throttle:admin-setup', EnsureHttps::class])->group(function () {
             Route::controller(SetupWizardController::class)->group(function () {
-                Route::get('/','index')->name('setup.show');
-                Route::post('/setup', 'store')->name('setup.store');
+                Route::get('setup', 'show')->name('setup.show');
+                Route::post('setup', 'store')->name('setup.store');
+                // Route::get('/setup/complete', 'warning')->name('setup.complete');
+                Route::get('/setup/complete', function (InstallationInterface $installation) {
+                    if ($installation->isInstalled()){
+                        return Inertia::render('(error)/installed.warning')
+                        ->toResponse(request())
+                        ->setStatusCode(403);
+                    }
+                })->name('setup.complete');
+            });
+
+            Route::controller(DashBoardController::class)->group(function () {
+                Route::get('/', 'index',)->name('dashboard.show');
             });
         });
     });
 
+Route::fallback(fn() => abort(404));

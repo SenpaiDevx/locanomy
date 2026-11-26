@@ -6,8 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Modules\AdminAccess\Domain\Contracts\InstallationInterface;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Console\Output\ConsoleOutput;
-
+use Inertia\Inertia;
 /**
  * Applied to every admin route (both Routes/web.php and Routes/api.php —
  * see each file's route group). Uses the FAST, CACHED
@@ -27,10 +26,10 @@ final class RedirectIfNotInstalled
 
     public function handle(Request $request, Closure $next): Response
     {
-        $isSetupRoute = str_ends_with((string) $request->route()?->getName(), '.setup.show')
-            || str_ends_with((string) $request->route()?->getName(), '.setup.store');
-        
+        $routeName = (string) $request->route()?->getName();
+        $isSetupRoute = str_ends_with($routeName, '.setup.show') || str_ends_with($routeName, '.setup.store');
         $installed = $this->installation->isInstalled();
+
 
         if (!$installed && !$isSetupRoute) {
             if ($request->expectsJson()) {
@@ -47,11 +46,16 @@ final class RedirectIfNotInstalled
         // shows again, full stop — no redirect, no "already installed"
         // message that would confirm to an anonymous visitor whether
         // setup has run. A flat 404 reveals nothing either way.
-        
-        if ($installed && $isSetupRoute) {
-            abort(404);
-        }
 
+        if ($installed && $isSetupRoute) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Setup has already been completed.',
+                    'redirect_url' => route('admin_access.web.setup.complete'),
+                ], 409);
+            }
+            return redirect()->route('admin_access.web.setup.complete', [], 302);
+        }
         return $next($request);
     }
 }

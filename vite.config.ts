@@ -32,7 +32,7 @@ export default defineConfig({
     ],
     resolve : {
         alias : {
-            '@Modules': path.resolve(__dirname, 'resources/js/Modules'),
+            '@Modules': path.resolve(import.meta.dirname, 'resources/js/Modules'),
         }
     },
     oxc: {

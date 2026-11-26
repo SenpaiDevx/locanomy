@@ -3,6 +3,7 @@
 namespace Modules\AdminAccess\Infrastructure\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Validator;
 final class RegisterAdminRequest extends FormRequest
 {
     public function authorize(): bool
@@ -18,7 +19,10 @@ final class RegisterAdminRequest extends FormRequest
             // Base sanity check only, same split as ResetPasswordRequest:
             // PasswordPolicyService is the real source of truth for
             // complexity/breach rules.
+            // 'password' => ['required', 'string', 'min:12'],
             'password' => ['required', 'string', 'min:12', 'confirmed'],
         ];
     }
+
+ 
 }

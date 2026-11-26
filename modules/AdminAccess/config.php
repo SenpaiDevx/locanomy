@@ -42,7 +42,8 @@ return [
         // after auto-login. Point this at your actual SPA/dashboard
         // entry route — the default is deliberately just "/" since this
         // module has no opinion on what your dashboard's URL is.
-        'redirect_route' => env('ADMIN_SETUP_REDIRECT_ROUTE', '/'),
+        'redirect_route' => env('ADMIN_DASHBOARD_ROUTE', '/'),
+        'redirect_setup' => env('ADMIN_SETUP_REDIRECT_ROUTE', '/setup')
     ],
 
     // Named, per-route rate limits, registered via RateLimiter::for() in
@@ -65,8 +66,8 @@ return [
             'decay_minutes' => 1,
         ],
         'setup' => [
-            'max_attempts' => env('ADMIN_SETUP_RATE_LIMIT', 5),
-            'decay_minutes' => 2,
+            'max_attempts' => env('ADMIN_SETUP_RATE_LIMIT', 10),
+            'decay_minutes' => 0,
         ],
     ],
 ];

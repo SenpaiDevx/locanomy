@@ -38,6 +38,7 @@ export type RegisterAdminDTO = {
     readonly name: string;
     readonly email: string;
     readonly password: string;
+    readonly password_confirmation?: string
 };
 export type ResetPasswordDTO = {
     readonly email: string;
@@ -57,3 +58,13 @@ export type VerifyEmailDTO = {
     readonly email: string;
     readonly token: string;
 };
+
+export type ValidationErrors<T> = Partial<Record<keyof T, string[]>>;
+export type ApiError<T> = {
+  message: string;
+  errors: ValidationErrors<T>;
+};
+
+export type ApiResult<TData, TError = unknown> =
+  | { success: true;  data: TData }
+  | { success: false; error: ApiError<TError> };

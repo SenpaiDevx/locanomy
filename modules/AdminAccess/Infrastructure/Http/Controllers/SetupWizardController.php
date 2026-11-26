@@ -2,6 +2,8 @@
 
 namespace Modules\AdminAccess\Infrastructure\Http\Controllers;
 
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\{Inertia, Response};
 use Illuminate\Routing\Controller;
 use Illuminate\Http\RedirectResponse;
@@ -21,32 +23,33 @@ final class SetupWizardController extends Controller
         private readonly SessionService $sessions,
     ) {
     }
-    public function index(): Response
+    public function show(): Response
     {
-        return Inertia::render('admin/admin.page');
+        return Inertia::render('admin/admin.page', ['to' => '/']);
     }
 
     public function store(RegisterAdminRequest $request): RedirectResponse
     {
-        try {
-            $admin = $this->setup->execute(RegisterAdminDTO::fromArray([
-                'name' => $request->string('name')->toString(),
-                'email' => $request->string('email')->toString(),
-                'password' => $request->string('password')->toString(),
-            ]));
-            
-        } catch (SystemAlreadyInstalledException) {
-             return redirect()->to(config('admin_access.setup.redirect_route'))
-                ->withErrors(['setup' => 'This system has already been set up. Please sign in.']);
-        } catch (PasswordPolicyViolationException $e) {
-             return back()->withErrors(['password' => 'Password does not meet policy requirements.'])
-                ->with('violations', $e->violations())
-                ->withInput($request->except('password', 'password_confirmation'));
-        }
 
-         $this->sessions->startFor($admin->id, remember: false);
+        $admin = $this->setup->execute(RegisterAdminDTO::fromArray([
+            'name' => $request->string('name')->toString(),
+            'email' => $request->string('email')->toString(),
+            'password' => $request->string('password')->toString(),
+        ]));
 
-        return redirect()->to(config('admin_access.setup.redirect_route'));
+        console_json([
+            'section' => 'controller',
+            'admin_id' => $admin->id
+        ]);
+        $this->sessions->startFor($admin->id, remember: false);
+        $request->session()->save();
+
+        return redirect()->route('admin_access.web.dashboard.show', [], 302);
     }
 
+    public function warning(Request $request)
+    {
+        return Inertia::render('(error)/installed.warning')
+            ->toResponse($request)->setStatusCode(403);
+    }
 }

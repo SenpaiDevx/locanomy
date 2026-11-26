@@ -45,6 +45,7 @@ final class PasswordPolicyService implements PasswordPolicyInterface
         if ($violations !== []) {
             throw new PasswordPolicyViolationException($violations);
         }
+
     }
 
     private function reusesRecentPassword(string $plainPassword, array $recentPasswordHashes): bool

@@ -12,8 +12,8 @@ createServer((page) =>
         title: (title) => (title ? `${title} - ${appName}` : appName),
         resolve: (name) =>
             resolvePageComponent(
-                `./Pages/${name}.tsx`,
-                import.meta.glob<ResolvedComponent>('./Pages/**/*.tsx'),
+                `./pages/${name}.tsx`,
+                import.meta.glob<ResolvedComponent>('./pages/**/*.tsx'),
             ),
         setup: ({ App, props }) => {
             return <App {...props} />;
