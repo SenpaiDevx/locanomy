@@ -2,18 +2,14 @@
 
 namespace Modules\AdminAccess\Infrastructure\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
+
 use Inertia\{Inertia, Response};
 use Illuminate\Routing\Controller;
 use Illuminate\Http\RedirectResponse;
 use Modules\AdminAccess\Application\Actions\SetupWizardAction;
 use Modules\AdminAccess\Application\DTOs\RegisterAdminDTO;
+use Modules\AdminAccess\Domain\Contracts\InstallationInterface;
 use Modules\AdminAccess\Application\Services\SessionService;
-use Modules\AdminAccess\Domain\Exceptions\{
-    PasswordPolicyViolationException,
-    SystemAlreadyInstalledException
-};
 use Modules\AdminAccess\Infrastructure\Http\Requests\RegisterAdminRequest;
 final class SetupWizardController extends Controller
 {
@@ -25,7 +21,7 @@ final class SetupWizardController extends Controller
     }
     public function show(): Response
     {
-        return Inertia::render('admin/admin.page', ['to' => '/']);
+        return Inertia::render('installer/installer.page', ['to' => '/']);
     }
 
     public function store(RegisterAdminRequest $request): RedirectResponse
@@ -47,9 +43,11 @@ final class SetupWizardController extends Controller
         return redirect()->route('admin_access.web.dashboard.show', [], 302);
     }
 
-    public function warning(Request $request)
+    public function warning(InstallationInterface $installation)
     {
-        return Inertia::render('(error)/installed.warning')
-            ->toResponse($request)->setStatusCode(403);
+        if ($installation->isInstalled()) {
+            return Inertia::render('(error)/installed.warning')
+            ->toResponse(request())->setStatusCode(403);
+        }
     }
 }

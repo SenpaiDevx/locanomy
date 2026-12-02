@@ -1,5 +1,6 @@
-import AdminLoginField from "@/Modules/admin/components/admin.login.field";
-export function AdminLoginLayout() {
+import AdminLoginField from "@/Modules/installer/components/installer.login.field";
+
+export function InstallerSetupLogin() {
     const SunIcon = ({ className }: { className: string }): React.ReactNode => {
         return (
             <svg

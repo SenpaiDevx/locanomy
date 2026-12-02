@@ -2,15 +2,13 @@
 
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Domain\Exceptions\DomainException;
-use Modules\AdminAccess\Domain\Exceptions\PasswordPolicyViolationException;
+use Modules\AdminAccess\Infrastructure\ExceptionHandling\AdminExceptionHandler;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -34,31 +32,25 @@ return Application::configure(basePath: dirname(__DIR__))
         // than every future exception needing its own controller catch
         // just to avoid an unhandled 500.
     
-        $shouldReturnJson = static fn(Request $request): bool => $request->is('/', '/*') || (
-            $request->isMethod('POST') && $request->is('/setup')
-        ) || $request->expectsJson();
+
+        $shouldReturnJson = static fn(Request $request): bool => $request->is('/')
+            || ($request->isMethod('POST') && $request->is('setup'))
+            || $request->expectsJson();
 
 
-        $exceptions->shouldRenderJsonWhen(
-            static fn(Request $request, \Throwable $exceptions): bool => $shouldReturnJson($request)
-        );
-
+        $exceptions->shouldRenderJsonWhen($shouldReturnJson);
+        AdminExceptionHandler::register($exceptions, $shouldReturnJson);
 
         $exceptions->render(
             function (DomainException $exception, Request $request) use ($shouldReturnJson) {
                 if (!$shouldReturnJson($request)) {
                     return null;
                 }
-
-                $payload = [
+                
+                return response()->json([
                     'message' => $exception->getMessage(),
-                    'error_code' => $exception->errorCode()
-                ];
-
-                if ($exception instanceof PasswordPolicyViolationException) {
-                    $payload['errors'] = $exception->violations();
-                }
-                return response()->json($payload, $exception->httpStatus());
+                    'error_code' => $exception->errorCode(),
+                ], $exception->httpStatus());
             }
         );
     })->create();

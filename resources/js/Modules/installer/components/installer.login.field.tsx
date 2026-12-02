@@ -12,14 +12,14 @@ import Mail from "@mui/icons-material/Mail"
 import Lock from "@mui/icons-material/Lock"
 import PeopleAltRounded from "@mui/icons-material/PeopleAltRounded"
 import { FormProvider, useForm } from "react-hook-form";
-import { SetupAdminPost } from "@/Modules/admin/api/admin.api";
-import { AdminQuery } from "@Modules/admin/hooks/admin.query/admin.query";
-import AdminScreen from "./admin.screen";
-import type { RegisterAdminDTO } from "@/Modules/admin/types"
-export default function AdminLoginField({ to = '/' }: { to?: string }): React.ReactNode {
+import { InstallerAPI } from "@/Modules/installer/api/installer.api";
+import { InstallerQuery } from "@/Modules/installer/hooks/installer.query/installer.query";
+import InstallerLoading from "./installer.loading";
+import type { RegisterAdminDTO } from "@/Modules/installer/types"
+export default function InstallerLoginField({ to = '/' }: { to?: string }): React.ReactNode {
     const queryClient = useQueryClient()
-    const admin_setup = new AdminQuery<RegisterAdminDTO>(queryClient, 'setup')
-    const { mutate, isPending, isSuccess } = admin_setup.useCreate(SetupAdminPost)
+    const admin_setup = new InstallerQuery<RegisterAdminDTO>(queryClient, 'setup')
+    const { mutate, isPending, isSuccess } = admin_setup.useCreate(InstallerAPI)
     const method = useForm<RegisterAdminDTO>({
         mode: 'onSubmit',
         defaultValues: {
@@ -32,19 +32,25 @@ export default function AdminLoginField({ to = '/' }: { to?: string }): React.Re
 
     const { register, formState: { errors }, watch, setError } = method
     const [showPassword, setShowPassword] = React.useState(false);
+    const [isDisabled, setDisabled] = React.useState<{ disabled : boolean}>({
+        disabled : false
+    });
     const handleSubmit = async (data: RegisterAdminDTO) => {
         mutate(data, {
             onSuccess: (result) => {
                 if (result.success) {
-                    console.log(result.data)
+                    router.visit(to, { replace: true })
+                    setDisabled({ disabled : true})
                     return
                 }
-                Object.entries(result.error.errors).forEach(([field, messages]) => {
+
+                setDisabled({ disabled : false })
+                for (const [field, messages] of Object.entries(result.error.errors)) {
                     setError(field as keyof RegisterAdminDTO, {
                         type: 'server',
-                        message: messages?.[0] as string
-                    })
-                })
+                        message: messages.join(' '),
+                    });
+                }
             },
             onError: (err) => {
                 console.log(err)
@@ -81,18 +87,9 @@ export default function AdminLoginField({ to = '/' }: { to?: string }): React.Re
         },
     };
 
-    React.useEffect(() => {
-        if (isSuccess) {
-            return router.visit(to, {
-                method: 'get',
-                replace: true,
-                component: ''
-            });
 
-        }
-    }, [isSuccess, to])
 
-    if (isPending) return <AdminScreen />;
+    if (isPending) return <InstallerLoading />;
     return (
         <FormProvider {...method}>
             <form onSubmit={method.handleSubmit(handleSubmit)} className="flex flex-col gap-4">
@@ -216,7 +213,7 @@ export default function AdminLoginField({ to = '/' }: { to?: string }): React.Re
                         }}
                     />
                 </FormControl>
-                <button type="submit" disabled={isSuccess} className="mt-2 w-full rounded-full py-3 text-sm font-semibold text-white
+                <button type="submit" {...isDisabled } className="mt-2 w-full rounded-full py-3 text-sm font-semibold text-white
                 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 shadow-[0_8px_20px_-6px_rgba(234,106,43,0.6)]
                 transition-colors disabled:bg-gray-300 disabled:text-gray-500 disabled:shadow-none
                 disabled:cursor-not-allowed disabled:hover:bg-gray-300 disabled:active:bg-gray-300">

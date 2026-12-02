@@ -1,6 +1,6 @@
-import { QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
-import type { RegisterAdminDTO, ApiResult } from "@/Modules/admin/types"
-export class AdminQuery<TEntity> {
+import { QueryClient, useMutation } from '@tanstack/react-query'
+import type { ApiResult } from "@/Modules/installer/types"
+export class InstallerQuery<TEntity> {
     constructor(
         private readonly queryClient: QueryClient,
         private readonly resource: string

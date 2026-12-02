@@ -1,18 +1,14 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\AdminAccess\Domain\Contracts\InstallationInterface;
 use Modules\AdminAccess\Infrastructure\Http\Controllers\{
+    AdminController,
     SetupWizardController,
-    DashBoardController
 };
 use Modules\AdminAccess\Infrastructure\Http\Middleware\{
     EnsureHttps,
     RedirectIfNotInstalled
 };
-
-use Illuminate\Http\Request;
-use Inertia\Inertia;
 /*
 |--------------------------------------------------------------------------
 | AdminAccess web routes
@@ -41,17 +37,10 @@ Route::middleware(['web', RedirectIfNotInstalled::class])
             Route::controller(SetupWizardController::class)->group(function () {
                 Route::get('setup', 'show')->name('setup.show');
                 Route::post('setup', 'store')->name('setup.store');
-                // Route::get('/setup/complete', 'warning')->name('setup.complete');
-                Route::get('/setup/complete', function (InstallationInterface $installation) {
-                    if ($installation->isInstalled()){
-                        return Inertia::render('(error)/installed.warning')
-                        ->toResponse(request())
-                        ->setStatusCode(403);
-                    }
-                })->name('setup.complete');
+                Route::get('/setup/complete','warning')->name('setup.complete');
             });
 
-            Route::controller(DashBoardController::class)->group(function () {
+            Route::controller(AdminController::class)->group(function () {
                 Route::get('/', 'index',)->name('dashboard.show');
             });
         });

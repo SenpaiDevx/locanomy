@@ -9,7 +9,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Http\RedirectResponse;
 
 
-final class DashBoardController extends Controller
+final class AdminController extends Controller
 {
     public function __construct()
     {
