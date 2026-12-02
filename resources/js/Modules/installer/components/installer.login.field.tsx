@@ -19,7 +19,7 @@ import type { RegisterAdminDTO } from "@/Modules/installer/types"
 export default function InstallerLoginField({ to = '/' }: { to?: string }): React.ReactNode {
     const queryClient = useQueryClient()
     const admin_setup = new InstallerQuery<RegisterAdminDTO>(queryClient, 'setup')
-    const { mutate, isPending, isSuccess } = admin_setup.useCreate(InstallerAPI)
+    const { mutate, isPending } = admin_setup.useCreate(InstallerAPI)
     const method = useForm<RegisterAdminDTO>({
         mode: 'onSubmit',
         defaultValues: {
@@ -32,19 +32,19 @@ export default function InstallerLoginField({ to = '/' }: { to?: string }): Reac
 
     const { register, formState: { errors }, watch, setError } = method
     const [showPassword, setShowPassword] = React.useState(false);
-    const [isDisabled, setDisabled] = React.useState<{ disabled : boolean}>({
-        disabled : false
+    const [isDisabled, setDisabled] = React.useState<{ disabled: boolean }>({
+        disabled: false
     });
     const handleSubmit = async (data: RegisterAdminDTO) => {
         mutate(data, {
             onSuccess: (result) => {
                 if (result.success) {
                     router.visit(to, { replace: true })
-                    setDisabled({ disabled : true})
+                    setDisabled({ disabled: true })
                     return
                 }
 
-                setDisabled({ disabled : false })
+                setDisabled({ disabled: false })
                 for (const [field, messages] of Object.entries(result.error.errors)) {
                     setError(field as keyof RegisterAdminDTO, {
                         type: 'server',
@@ -213,7 +213,7 @@ export default function InstallerLoginField({ to = '/' }: { to?: string }): Reac
                         }}
                     />
                 </FormControl>
-                <button type="submit" {...isDisabled } className="mt-2 w-full rounded-full py-3 text-sm font-semibold text-white
+                <button type="submit" {...isDisabled} className="mt-2 w-full rounded-full py-3 text-sm font-semibold text-white
                 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 shadow-[0_8px_20px_-6px_rgba(234,106,43,0.6)]
                 transition-colors disabled:bg-gray-300 disabled:text-gray-500 disabled:shadow-none
                 disabled:cursor-not-allowed disabled:hover:bg-gray-300 disabled:active:bg-gray-300">
